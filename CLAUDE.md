@@ -14,6 +14,7 @@
 
 # Gotchas
 - Run the security-reviewer agent before every commit or push; tests/test_no_secrets.py scans for credentials in every test run
+- Run the python-reviewer agent before any major code push (changes under src/ or tests/); fix CRITICAL/HIGH findings first
 - Tests mock HTTP with respx; never hit api.github.com from tests
 - GITHUB_TOKEN is optional (see .env.example). Never log it or put it in an error message
 - stdio transport: stdout carries the protocol. Never print() to stdout; log to stderr
