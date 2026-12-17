@@ -13,6 +13,7 @@
 - Behavior contract and error codes live in docs/SPEC.md; change the spec before the code
 
 # Gotchas
+- Run the security-reviewer agent before every commit or push; tests/test_no_secrets.py scans for credentials in every test run
 - Tests mock HTTP with respx; never hit api.github.com from tests
 - GITHUB_TOKEN is optional (see .env.example). Never log it or put it in an error message
 - stdio transport: stdout carries the protocol. Never print() to stdout; log to stderr
