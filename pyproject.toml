@@ -1,12 +1,25 @@
 [project]
 name = "mcp-github-tools"
 version = "0.1.0"
-description = "FastMCP server exposing read-only GitHub repo tools"
+description = "MCP server that gives AI assistants read-only GitHub repository stats and recent open issues"
+readme = "README.md"
 requires-python = ">=3.11"
+authors = [{ name = "arsh-dang" }]
+keywords = ["mcp", "model-context-protocol", "fastmcp", "github", "claude-code"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Typing :: Typed",
+]
 dependencies = [
     "fastmcp",
     "httpx",
 ]
+
+[project.urls]
+Homepage = "https://github.com/arsh-dang/mcp-github-tools"
+Issues = "https://github.com/arsh-dang/mcp-github-tools/issues"
 
 [dependency-groups]
 dev = [
@@ -39,3 +52,6 @@ select = ["E", "F", "I", "B", "UP"]
 [tool.mypy]
 strict = true
 files = ["src"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["my_mcp"]

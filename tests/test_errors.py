@@ -3,9 +3,9 @@
 import httpx
 import pytest
 import respx
-from my_mcp.tools.repo_stats import repo_stats
 
 from my_mcp.tools import repo_stats as repo_stats_module
+from my_mcp.tools.repo_stats import repo_stats
 
 API = "https://api.github.com/repos/octocat/hello-world"
 TOKEN = "ghp_supersecret123"

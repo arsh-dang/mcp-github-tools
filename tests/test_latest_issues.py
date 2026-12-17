@@ -3,6 +3,7 @@ from typing import Any
 import httpx
 import pytest
 import respx
+
 from my_mcp.tools.latest_issues import latest_issues
 
 API = "https://api.github.com/repos/octocat/hello-world/issues"

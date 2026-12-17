@@ -1,19 +1,55 @@
 # mcp-github-tools
 
-A small [FastMCP](https://gofastmcp.com) server that gives Claude Code two read-only GitHub tools, using the public GitHub REST API. It runs locally over stdio.
+A [Model Context Protocol](https://modelcontextprotocol.io) server that lets AI assistants such as Claude Code look up GitHub repository statistics and recent open issues. It is built with [FastMCP](https://gofastmcp.com), calls the public GitHub REST API, and runs locally over stdio.
+
+## Overview
+
+- **Read-only.** The server never writes to GitHub.
+- **Works without credentials.** An optional `GITHUB_TOKEN` raises the API rate limit from 60 to 5,000 requests per hour.
+- **Predictable errors.** Tools never raise. Failures are returned as structured payloads with a stable error code and a `retryable` flag.
+- **Flexible input.** Repositories can be given as `owner/name` or as a github.com URL.
 
 ## Tools
 
-| Tool | Input | Returns |
+### `repo_stats`
+
+Headline statistics for a repository.
+
+| | |
+|---|---|
+| Input | `repo`: `owner/name` or a github.com URL |
+| Output | `repo`, `stars`, `forks`, `language`, `last_push`, `open_issues` |
+
+`language` and `last_push` are `null` when GitHub reports none. `open_issues` includes open pull requests.
+
+### `latest_issues`
+
+The most recent open issues, newest first. Pull requests are excluded.
+
+| | |
+|---|---|
+| Input | `repo`: `owner/name` or a github.com URL<br>`n`: number of issues, 1 to 30 (default 5) |
+| Output | `repo`, `count`, `issues` (each with `number`, `title`, `labels`, `created_at`, `url`) |
+
+### Errors
+
+Failures return `{"error": {"code", "message", "retryable"}}`.
+
+| Code | Meaning | Retryable |
 |---|---|---|
-| `repo_stats` | `repo`: `owner/name` or a github.com URL | `repo`, `stars`, `forks`, `language`, `last_push`, `open_issues` |
-| `latest_issues` | `repo`, `n` (1-30, default 5) | `repo`, `count`, and `issues` with `number`, `title`, `labels`, `created_at`, `url`, newest first, pull requests excluded |
+| `INVALID_INPUT` | Malformed repository or out-of-range `n` | No |
+| `NOT_FOUND` | Repository missing, private, or issues disabled | No |
+| `RATE_LIMITED` | GitHub rate limit reached; includes `reset_at` | Yes |
+| `AUTH_ERROR` | `GITHUB_TOKEN` was rejected | No |
+| `FORBIDDEN` | Access denied for another reason | No |
+| `NETWORK_ERROR` | Timeout or connection failure | Yes |
+| `UPSTREAM_ERROR` | Unexpected response from GitHub | Yes |
 
-Failures come back as `{"error": {"code", "message", "retryable"}}` with one of `INVALID_INPUT`, `NOT_FOUND`, `RATE_LIMITED`, `AUTH_ERROR`, `FORBIDDEN`, `NETWORK_ERROR`, `UPSTREAM_ERROR`. Full contracts are in [docs/SPEC.md](docs/SPEC.md).
+The complete contract is in [docs/SPEC.md](docs/SPEC.md).
 
-## Setup
+## Installation
 
-Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
+Requires Python 3.11 or later and [uv](https://docs.astral.sh/uv/).
 
 ```sh
 git clone https://github.com/arsh-dang/mcp-github-tools.git
@@ -21,44 +57,51 @@ cd mcp-github-tools
 uv sync
 ```
 
-### Add to Claude Code
+## Usage with Claude Code
+
+Register the server:
 
 ```sh
 claude mcp add github-tools -- uv --directory "$(pwd)" run python -m my_mcp.server
 ```
 
-### Optional: GitHub token
+Then start a session and run `/mcp` to confirm the server is connected. Example prompts:
 
-Without a token GitHub allows 60 requests per hour. A token raises that to 5000. Pass it when adding the server:
+- "Show the stats for astral-sh/uv."
+- "What are the five latest open issues on anthropics/anthropic-sdk-python?"
+
+### Authentication
+
+Authentication is optional. To use a token, pass it when registering the server:
 
 ```sh
-claude mcp add github-tools -e GITHUB_TOKEN=<your token> -- uv --directory "$(pwd)" run python -m my_mcp.server
+claude mcp add github-tools -e GITHUB_TOKEN=<token> -- uv --directory "$(pwd)" run python -m my_mcp.server
 ```
 
-A token with read-only access to public repositories is enough. The server never logs it or returns it in errors.
+A fine-grained token with read-only access to public repositories is sufficient. The token is sent only to `api.github.com` and is never logged or included in error messages.
 
-## Known limits
+## Limitations
 
-- **Rate limits:** when GitHub's limit is hit the tool returns `RATE_LIMITED` with `reset_at`. It does not wait or retry.
-- **Partial results:** `latest_issues` scans only the 100 newest open items, so a repo with many recent pull requests can return fewer than `n` issues.
-- **`open_issues`** from `repo_stats` includes open pull requests.
+- **Rate limits.** When GitHub's limit is reached the tool returns `RATE_LIMITED` with the reset time. It does not wait or retry.
+- **Partial results.** `latest_issues` scans only the 100 most recent open items. A repository with many recent pull requests may return fewer than `n` issues.
+- **No caching.** Each call makes one request to GitHub.
 
-See [docs/SPEC.md](docs/SPEC.md) for the full list and what is out of scope for v1.
+Planned and excluded features are listed in [docs/SPEC.md](docs/SPEC.md).
 
 ## Development
 
 ```sh
-uv run pytest tests/test_repo_stats.py -q                  # one test file
-uv run ruff check . && uv run mypy src && uv run pytest -q # all checks
-uv run python -m my_mcp.server                             # run over stdio
+uv sync                                                      # install dependencies
+uv run ruff check . && uv run mypy src && uv run pytest -q   # lint, type-check, test
+uv run python -m my_mcp.server                               # run over stdio
 npx @modelcontextprotocol/inspector uv run python -m my_mcp.server
 ```
 
-Tests mock GitHub with respx and never touch the network.
+Tests mock the GitHub API with [respx](https://lundberg.github.io/respx/) and make no network requests.
 
-## Docs
+## Documentation
 
-- [docs/SPEC.md](docs/SPEC.md): goals, tool contracts, acceptance criteria
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): codemap, invariants, diagrams
-- [docs/adr/](docs/adr/): architecture decision records
-- [docs/templates/design-template.md](docs/templates/design-template.md): template for new design docs
+- [Specification](docs/SPEC.md): goals, tool contracts, acceptance criteria
+- [Architecture](docs/ARCHITECTURE.md): code map, invariants, diagrams
+- [Decision records](docs/adr/): why the project is built the way it is
+- [Design template](docs/templates/design-template.md): starting point for new design documents

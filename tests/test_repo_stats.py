@@ -1,6 +1,7 @@
 import httpx
 import pytest
 import respx
+
 from my_mcp.tools.repo_stats import repo_stats
 
 API = "https://api.github.com/repos/octocat/hello-world"
