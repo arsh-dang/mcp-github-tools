@@ -10,8 +10,11 @@ import httpx
 
 from my_mcp import errors
 
-BASE_URL = "https://api.github.com"
+API_HOST = "api.github.com"
+BASE_URL = f"https://{API_HOST}"
 TIMEOUT_SECONDS = 10.0
+MAX_REDIRECTS = 5
+_REDIRECT_STATUSES = frozenset({301, 302, 307, 308})
 _OWNER_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
 _NAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
 
@@ -107,6 +110,21 @@ def _map_status(response: httpx.Response) -> GitHubError:
     )
 
 
+def _bad_redirect(message: str) -> GitHubError:
+    return GitHubError(errors.make_error(errors.UPSTREAM_ERROR, message, False))
+
+
+def _redirect_target(response: httpx.Response) -> httpx.URL:
+    """Resolve a redirect, accepting only https://api.github.com so the token never leaves it."""
+    location = response.headers.get("location")
+    if not location:
+        raise _bad_redirect("GitHub sent a redirect without a location")
+    target = response.url.join(location)
+    if target.scheme != "https" or target.host != API_HOST:
+        raise _bad_redirect("Refused redirect away from api.github.com")
+    return target
+
+
 async def get_json(path: str, params: dict[str, Any] | None = None) -> Any:
     """GET a GitHub API path and return decoded JSON, or raise GitHubError."""
     try:
@@ -114,9 +132,16 @@ async def get_json(path: str, params: dict[str, Any] | None = None) -> Any:
             base_url=BASE_URL,
             headers=_headers(),
             timeout=TIMEOUT_SECONDS,
-            follow_redirects=True,
+            follow_redirects=False,
         ) as client:
             response = await client.get(path, params=params)
+            for _ in range(MAX_REDIRECTS):
+                if response.status_code not in _REDIRECT_STATUSES:
+                    break
+                response = await client.get(_redirect_target(response))
+            else:
+                if response.status_code in _REDIRECT_STATUSES:
+                    raise _bad_redirect("Too many redirects from GitHub")
     except httpx.TransportError:
         raise GitHubError(
             errors.make_error(errors.NETWORK_ERROR, "Could not reach GitHub", True)

@@ -130,3 +130,51 @@ async def test_unexpected_exception_never_propagates(monkeypatch: pytest.MonkeyP
     err = (await repo_stats("octocat/hello-world"))["error"]
     assert err["code"] == "UPSTREAM_ERROR"
     assert "kaboom" not in err["message"]
+
+
+@respx.mock
+async def test_redirect_to_other_host_not_followed_and_token_not_sent(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("GITHUB_TOKEN", TOKEN)
+    evil = respx.get("https://evil.example.com/steal").mock(return_value=httpx.Response(200))
+    respx.get(API).mock(
+        return_value=httpx.Response(302, headers={"location": "https://evil.example.com/steal"})
+    )
+    err = (await repo_stats("octocat/hello-world"))["error"]
+    assert err["code"] == "UPSTREAM_ERROR"
+    assert evil.call_count == 0
+    assert TOKEN not in str(err)
+
+
+@respx.mock
+async def test_redirect_downgrade_to_http_rejected() -> None:
+    respx.get(API).mock(
+        return_value=httpx.Response(301, headers={"location": "http://api.github.com/x"})
+    )
+    assert (await repo_stats("octocat/hello-world"))["error"]["code"] == "UPSTREAM_ERROR"
+
+
+@respx.mock
+async def test_redirect_loop_gives_up() -> None:
+    route = respx.get(API).mock(return_value=httpx.Response(301, headers={"location": API}))
+    assert (await repo_stats("octocat/hello-world"))["error"]["code"] == "UPSTREAM_ERROR"
+    assert route.call_count <= 6
+
+
+@respx.mock
+async def test_relative_redirect_on_api_host_followed() -> None:
+    new = "https://api.github.com/repositories/1"
+    respx.get(API).mock(return_value=httpx.Response(301, headers={"location": "/repositories/1"}))
+    respx.get(new).mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "full_name": "octocat/Hello-World",
+                "stargazers_count": 1,
+                "forks_count": 1,
+                "open_issues_count": 0,
+            },
+        )
+    )
+    assert (await repo_stats("octocat/hello-world"))["repo"] == "octocat/Hello-World"
