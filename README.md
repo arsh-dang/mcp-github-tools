@@ -99,6 +99,10 @@ npx @modelcontextprotocol/inspector uv run python -m my_mcp.server
 
 Tests mock the GitHub API with [respx](https://lundberg.github.io/respx/) and make no network requests.
 
+## License
+
+Released under the [MIT License](LICENSE).
+
 ## Documentation
 
 - [Specification](docs/SPEC.md): goals, tool contracts, acceptance criteria
