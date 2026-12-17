@@ -27,8 +27,8 @@ class GitHubError(Exception):
         self.payload = payload
 
 
-def _invalid(message: str) -> GitHubError:
-    return GitHubError(errors.make_error(errors.INVALID_INPUT, message, False, field="repo"))
+def _invalid(message: str, field: str = "repo") -> GitHubError:
+    return GitHubError(errors.make_error(errors.INVALID_INPUT, message, False, field=field))
 
 
 def parse_repo(raw: str) -> tuple[str, str]:

@@ -39,6 +39,8 @@ Returned, not raised: `{"error": {"code": str, "message": str, "retryable": bool
 | NETWORK_ERROR | timeout, connect error, DNS | true | |
 | UPSTREAM_ERROR | 5xx, unparseable body, unexpected exception | true | `status` when known |
 
+Unexpected exceptions inside a tool are caught by one shared guard (`tools/_guard.py`), logged to stderr with traceback via `logging` (never stdout, never headers or the token), and returned as `UPSTREAM_ERROR`. Expected `GitHubError`s are returned as-is and not logged.
+
 Dates are ISO 8601 UTC strings passed through from GitHub. Missing values are `null`.
 
 ## Tool contracts
@@ -84,6 +86,7 @@ All tests mock HTTP (respx). No network in CI.
 | AC15 | server registers exactly two tools, each docstring states when to use and what it returns | tests/test_server.py |
 | AC16 | an unexpected exception inside a tool gives UPSTREAM_ERROR, never propagates | tests/test_errors.py |
 | AC17 | 410 gives NOT_FOUND "issues disabled" | tests/test_latest_issues.py |
+| AC18 | the shared guard logs unexpected exceptions to stderr without leaking the message into the payload; GitHubError is returned unlogged | tests/test_guard.py |
 
 ## Known limits (v1)
 - **Rate limits:** unauthenticated requests get 60/hour, with `GITHUB_TOKEN` 5000/hour. When exhausted the tool returns `RATE_LIMITED` with `reset_at`; it never waits or retries. Each call costs one request.

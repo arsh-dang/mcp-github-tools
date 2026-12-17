@@ -1,8 +1,10 @@
 from typing import Any
 
-from my_mcp import errors, github
+from my_mcp import github
+from my_mcp.tools._guard import guarded
 
 
+@guarded
 async def repo_stats(repo: str) -> dict[str, Any]:
     """Get headline statistics for a GitHub repository.
 
@@ -15,18 +17,13 @@ async def repo_stats(repo: str) -> dict[str, Any]:
     {"error": {code, message, retryable}} instead; codes include INVALID_INPUT,
     NOT_FOUND, RATE_LIMITED, AUTH_ERROR, NETWORK_ERROR.
     """
-    try:
-        owner, name = github.parse_repo(repo)
-        data = await github.get_json(f"/repos/{owner}/{name}")
-        return {
-            "repo": data["full_name"],
-            "stars": data["stargazers_count"],
-            "forks": data["forks_count"],
-            "language": data.get("language"),
-            "last_push": data.get("pushed_at"),
-            "open_issues": data["open_issues_count"],
-        }
-    except github.GitHubError as exc:
-        return exc.payload
-    except Exception:
-        return errors.make_error(errors.UPSTREAM_ERROR, "Unexpected error handling response", True)
+    owner, name = github.parse_repo(repo)
+    data = await github.get_json(f"/repos/{owner}/{name}")
+    return {
+        "repo": data["full_name"],
+        "stars": data["stargazers_count"],
+        "forks": data["forks_count"],
+        "language": data.get("language"),
+        "last_push": data.get("pushed_at"),
+        "open_issues": data["open_issues_count"],
+    }
