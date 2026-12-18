@@ -27,4 +27,8 @@ All commits landed on 2026-12-17.
 
 ## A moment Claude got wrong
 
-TODO (author): add one real moment in your own words. What did Claude get wrong, and how did you change the setup to stop it happening again?
+The first version of the `add-mcp-tool` skill was nine lines and looked complete: read the codemap, write a failing test, implement, run checks, maybe write an ADR. A review of it against `CLAUDE.md` found it missed most of the project's own rules. It never said to update `docs/SPEC.md` first, never registered the tool in `server.py` (so a new tool would exist but not be served), and never mentioned `errors.py`, the `github.py` boundary, respx mocking, stdout safety or the `security-reviewer` step. Anyone following it would have produced a tool that broke the conventions.
+
+The fix was in the setup, not just the tool: the skill was rewritten to include each rule as a step, and a `python-reviewer` agent was added with a line in `CLAUDE.md` requiring it before major pushes.
+
+The same kind of slip happened again later. A new spec row reused the ID `AC12`, and `python-reviewer` blocked the change until it was renumbered to `AC18`. That is the point of the reviewer agents: they catch what the author, human or Claude, misses.
