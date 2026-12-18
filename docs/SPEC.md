@@ -45,6 +45,9 @@ Dates are ISO 8601 UTC strings passed through from GitHub. Missing values are `n
 
 ## Tool contracts
 
+### Annotations
+- Both tools are registered with MCP annotations `readOnlyHint: true` and `openWorldHint: true`: they never change state, and they reach an external system (the GitHub API). Clients such as agents can use the read-only hint to decide which tools are safe to expose. A test asserts both hints on every registered tool.
+
 ### `repo_stats(repo: str)`
 Calls `GET /repos/{owner}/{name}`.
 ```json

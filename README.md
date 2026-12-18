@@ -4,7 +4,7 @@ A [Model Context Protocol](https://modelcontextprotocol.io) server that lets AI 
 
 ## Overview
 
-- **Read-only.** The server never writes to GitHub.
+- **Read-only.** The server never writes to GitHub. Both tools carry the MCP `readOnlyHint` and `openWorldHint` annotations, so clients can tell they are safe to expose.
 - **Works without credentials.** An optional `GITHUB_TOKEN` raises the API rate limit from 60 to 5,000 requests per hour.
 - **Predictable errors.** Tools never raise. Failures are returned as structured payloads with a stable error code and a `retryable` flag.
 - **Flexible input.** Repositories can be given as `owner/name` or as a github.com URL.
