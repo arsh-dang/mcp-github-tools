@@ -59,7 +59,7 @@ uv sync
 
 ## Usage with Claude Code
 
-Register the server:
+This repo ships a [.mcp.json](.mcp.json), so Claude Code offers to enable the `github-tools` server when you open a clone. To register it yourself instead:
 
 ```sh
 claude mcp add github-tools -- uv --directory "$(pwd)" run python -m my_mcp.server
@@ -98,6 +98,16 @@ npx @modelcontextprotocol/inspector uv run python -m my_mcp.server
 ```
 
 Tests mock the GitHub API with [respx](https://lundberg.github.io/respx/) and make no network requests.
+
+## How this was built with Claude Code
+
+The project was built with Claude Code, and the setup is checked in so you can see how:
+
+- **Project rules:** [CLAUDE.md](CLAUDE.md) holds commands, conventions and gotchas, such as spec before code and no stdout in stdio.
+- **Hooks:** [.claude/settings.json](.claude/settings.json) formats and lints after every edit, and runs the test suite when Claude stops.
+- **Reviewer agents:** [security-reviewer](.claude/agents/security-reviewer.md) runs before every commit or push, [spec-reviewer](.claude/agents/spec-reviewer.md) checks a diff against the spec and ADRs, and [python-reviewer](.claude/agents/python-reviewer.md) runs before major pushes.
+- **Skill:** [add-mcp-tool](.claude/skills/add-mcp-tool/SKILL.md) walks through adding a tool: spec, failing test, implementation, registration, checks.
+- **Build log:** [BUILD_LOG.md](BUILD_LOG.md) has the commit timeline.
 
 ## License
 

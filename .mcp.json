@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "github-tools": {
+      "command": "uv",
+      "args": ["run", "python", "-m", "my_mcp.server"]
+    }
+  }
+}
